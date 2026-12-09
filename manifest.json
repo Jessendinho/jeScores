@@ -1,7 +1,7 @@
 {
-  "name": "jeScores - Every Goal. Every Update.",
+  "name": "jeScores | Kenyan Football. Beyond the Score.",
   "short_name": "jeScores",
-  "description": "Every Goal. Every Update. Free live football scores by Jessendinho",
+  "description": "Live scores, fixtures, results and statistics for the FKF Premier League.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
