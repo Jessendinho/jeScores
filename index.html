@@ -130,7 +130,7 @@ a.news-card{color:inherit;text-decoration:none}
 <input type="date" id="datePicker" aria-label="Match date" tabindex="-1" style="position:absolute;opacity:0;pointer-events:none">
 <script>
 var W="https://old-poetry-cb6d.jessegitonga04.workers.dev";
-var FKF_LEAGUE_ID=216;
+var FKF_LEAGUE_ID=276;
 var FKF_SEASON=2026;
 var LIVE_STATUS=['1H','2H','HT','ET','BT','P','LIVE'];
 var DONE_STATUS=['FT','AET','PEN','AWD','WO'];
@@ -872,7 +872,7 @@ function loadTopScorersHub(){
   var promises=ids.map(function(id){return fetchDedup(W+"/v3/players/topscorers?league="+id+"&season="+season).then(function(d){return {id:id,data:respArr(d)};}).catch(function(){return {id:id,data:[]};});});
   Promise.all(promises).then(function(results){
     if(seq!==pageSeq||curPage!='more') return;
-    var names={216:'FKF Premier League'};
+    var names={276:'FKF Premier League'};
     var html='<div class="league-card"><div class="league-head" style="cursor:default"><b>⚽ Top Scorers • FKF Premier League • '+season+'/'+(season+1)+'</b><span role="button" tabindex="0" data-act="more" style="color:var(--gold);cursor:pointer">← Back</span></div></div>';
     var any=false;
     results.forEach(function(r){
