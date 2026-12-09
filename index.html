@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>jeScores - Every Goal. Every Update.</title>
+<title>jeScores | Kenyan Football. Beyond the Score.</title>
 <meta name="theme-color" content="#0a2e1c">
 <link rel="manifest" href="./manifest.json">
 <link rel="apple-touch-icon" href="./icon-192.png">
@@ -102,8 +102,8 @@ a.news-card{color:inherit;text-decoration:none}
 </head>
 <body>
 <header>
-<div class="logo"><span class="je">je</span><span class="scores">Scores</span><small>BY JESSENDINHO</small><div class="slogan">Every Goal. Every Update.</div></div>
-<div class="search"><span aria-hidden="true">🔍</span> <input id="q" type="search" aria-label="Search team or league" placeholder="Search team, league..." oninput="onSearch()"></div>
+<div class="logo"><span class="je">je</span><span class="scores">Scores</span><small>BY JESSENDINHO</small><div class="slogan">Kenyan Football. Beyond the Score.</div></div>
+<div class="search"><span aria-hidden="true">🔍</span> <input id="q" type="search" aria-label="Search team or league" placeholder="Search Premier League teams..." oninput="onSearch()"></div>
 <div class="hdr-actions"><div class="live-count" id="liveCount" aria-live="polite">0 LIVE</div><div role="button" tabindex="0" aria-label="Pick a date" data-act="pickdate" style="width:30px;height:30px;background:rgba(0,0,0,.3);border:1px solid var(--border);border-radius:50%;display:grid;place-items:center;color:var(--gold);font-size:12px;cursor:pointer">📅</div></div>
 </header>
 <div class="date-tabs" id="dateTabs"></div>
@@ -130,14 +130,14 @@ a.news-card{color:inherit;text-decoration:none}
 <input type="date" id="datePicker" aria-label="Match date" tabindex="-1" style="position:absolute;opacity:0;pointer-events:none">
 <script>
 var W="https://old-poetry-cb6d.jessegitonga04.workers.dev";
-var TOP5={39:1,140:2,135:3,78:4,61:5};
-var UEFA={2:6,3:7,848:8};
+var FKF_LEAGUE_ID=216;
+var FKF_SEASON=2026;
 var LIVE_STATUS=['1H','2H','HT','ET','BT','P','LIVE'];
 var DONE_STATUS=['FT','AET','PEN','AWD','WO'];
 var KEY_PREFIX='jeScores_';
 var FAV_LEGACY='jeScores_fav';        /* legacy + mirror: array of team names */
 var FAV_V2='jeScores_fav_v2';         /* array of {id,name} */
-var FIX_PREFIX='jeScores_fixtures_l_'; /* local-calendar-date fixtures cache */
+var FIX_PREFIX='jeScores_fixtures_fkf_l_'; /* local-calendar-date fixtures cache */
 var TZ='';
 try{TZ=Intl.DateTimeFormat().resolvedOptions().timeZone||'';}catch(e){}
 var games=[],extraGames={},curDate=new Date(),curPage='matches',collapsed={},curMatch=null,curTab='overview',pending={},pageSeq=0;
@@ -295,7 +295,7 @@ function loadMatches(forceFresh){
   fetchFresh(dateStr,cacheKey);
 }
 function fetchFresh(dateStr,cacheKey){
-  var url=W+"/v3/fixtures?date="+encodeURIComponent(dateStr)+(TZ?"&timezone="+encodeURIComponent(TZ):"");
+  var url=W+"/v3/fixtures?league="+FKF_LEAGUE_ID+"&date="+encodeURIComponent(dateStr)+(TZ?"&timezone="+encodeURIComponent(TZ):"");
   fetchDedup(url).then(function(data){
     var fix=respArr(data);
     setCache(cacheKey,fix);
@@ -316,7 +316,7 @@ function fetchGoalScorers(fix){
   var live=fix.filter(function(g){return LIVE_STATUS.indexOf(g.fixture.status.short)>-1;});
   var priorityFinished=fix.filter(function(g){
     var finished=DONE_STATUS.indexOf(g.fixture.status.short)>-1;
-    return finished && (TOP5[g.league.id] || UEFA[g.league.id]);
+    return finished && g.league.id==FKF_LEAGUE_ID;
   });
   var targets=live.concat(priorityFinished);
   targets.forEach(function(g){
@@ -340,7 +340,7 @@ function fetchGoalScorers(fix){
 }
 function renderMatches(fromCache){
   if(curPage!='matches') return;
-  var q=document.getElementById('q').value.toLowerCase();var list=games;
+  var q=document.getElementById('q').value.toLowerCase();var list=games.filter(function(g){return g.league&&g.league.id==FKF_LEAGUE_ID;});
   if(q) list=list.filter(function(g){return (g.teams.home.name+g.teams.away.name+g.league.name+g.league.country).toLowerCase().indexOf(q)>-1;});
   var liveCount=list.filter(function(g){return LIVE_STATUS.indexOf(g.fixture.status.short)>-1;}).length;
   var lc=document.getElementById('liveCount');
@@ -348,7 +348,7 @@ function renderMatches(fromCache){
   lc.style.background=liveCount>0?'var(--gold)':'#222';
   lc.style.color=liveCount>0?'#000':'#666';
   var groups={};
-  list.forEach(function(g){var id=g.league.id;if(!groups[id]) groups[id]={league:g.league,games:[],prio:TOP5[id]||UEFA[id]||99};groups[id].games.push(g);});
+  list.forEach(function(g){var id=g.league.id;if(!groups[id]) groups[id]={league:g.league,games:[],prio:1};groups[id].games.push(g);});
   var sorted=Object.keys(groups).map(function(k){return groups[k];}).sort(function(a,b){if(a.prio!=b.prio) return a.prio-b.prio;return String(a.league.name).localeCompare(String(b.league.name));});
   var followingGames=list.filter(function(g){return isFollowed(g.teams.home)||isFollowed(g.teams.away);});
   var html='';
@@ -360,7 +360,7 @@ function renderMatches(fromCache){
   }
   sorted.forEach(function(group){
     var isCollapsed=collapsed[group.league.id];
-    var prioLabel=group.prio<=5?'<span class="prio">TOP 5</span>':'';
+    var prioLabel='<span class="prio">FKF PREMIER LEAGUE</span>';
     html+='<div class="league-card"><div class="league-head" role="button" tabindex="0" aria-expanded="'+(isCollapsed?'false':'true')+'" data-act="toggle" data-id="'+nid(group.league.id)+'"><b>🏳️ '+esc(group.league.country)+' - '+esc(group.league.name)+' <span>('+group.games.length+')</span> '+prioLabel+'</b><span aria-hidden="true">⌃</span></div>';
     if(!isCollapsed){
       group.games.sort(function(a,b){
@@ -595,38 +595,20 @@ function setPage(p){
 
 /* news */
 function loadNews(){
-  var main=document.getElementById('main');var cached=getCache('jeScores_news');
+  var main=document.getElementById('main');var cached=getCache('jeScores_news_fkf');
   if(cached){renderNews(cached,true); if(cacheAge('jeScores_news')>60000) fetchNews();}
   else{main.innerHTML='<div class="empty"><b>jeScores News</b><br>Loading...</div>';fetchNews();}
 }
 function fetchNews(){
-  var seq=pageSeq;
-  var url='https://api.rss2json.com/v1/api.json?rss_url=https://feeds.bbci.co.uk/sport/football/rss.xml';
-  fetchDedup(url).then(function(d){
-    var items=(d.items||[]).slice(0,20);
-    setCache('jeScores_news',items);
-    if(seq!==pageSeq||curPage!='news') return;
-    renderNews(items,false);
-  }).catch(function(e){
-    if(seq!==pageSeq||curPage!='news') return;
-    var cached=getCache('jeScores_news');
-    if(cached) renderNews(cached,true);
-    else document.getElementById('main').innerHTML='<div class="empty"><b>News unavailable</b><br><button class="btn btnGold" type="button" data-act="retrynews">Retry</button></div>';
-  });
+  if(curPage!='news') return;
+  renderNews([],false);
 }
 function renderNews(items,fromCache){
   if(curPage!='news') return;
-  var html=(fromCache?'<div style="text-align:center;font-size:8px;color:#555;padding:3px">Cached</div>':'');
-  html+='<div style="padding:5px 0"><b style="color:var(--gold)">⚽ Football News</b><div style="font-size:9px;color:#888">From BBC Sport • Attributable</div></div>';
-  items.forEach(function(it){
-    var link=safeUrl(it.link,true);
-    var img=safeUrl(it.enclosure&&it.enclosure.link)||'https://media.api-sports.io/football/leagues/39.png';
-    var inner='<img src="'+esc(img)+'" alt="" loading="lazy"><div><div class="news-title">'+esc(it.title)+'</div><div class="news-meta">'+esc(it.pubDate||'')+' • BBC</div></div>';
-    html+=link?'<a class="news-card" href="'+esc(link)+'" target="_blank" rel="noopener noreferrer">'+inner+'</a>':'<div class="news-card">'+inner+'</div>';
-  });
+  var html='<div style="padding:6px 0"><b style="color:var(--gold)">🇰🇪 Kenyan Premier League News</b><div style="font-size:9px;color:#888">Official updates and competition coverage</div></div>';
+  html+='<div class="news-card"><div><div class="news-title">Official FKF newsroom</div><div class="news-meta">Football Kenya Federation • Official source</div><p style="font-size:10px;color:#aaa;line-height:1.5;margin-top:6px">We are preparing a dedicated Premier League news feed. Until then, follow official FKF announcements and competition updates.</p><a href="https://footballkenya.org/news" target="_blank" rel="noopener noreferrer" style="display:inline-block;color:var(--gold);font-size:10px;font-weight:800;margin-top:8px">Read FKF news ↗</a></div></div>';
   document.getElementById('main').innerHTML=html;
 }
-
 /* leagues */
 var curLeague=null,curLeagueTab='standings',curLeagueSeason=0,leaguesList=[];
 function leagueKey(){return curLeague?curLeague.id+'|'+curLeagueSeason+'|'+curLeagueTab:'';}
@@ -634,40 +616,33 @@ function leagueLive(lk){return curPage=='leagues' && leagueKey()===lk;}
 function loadLeaguesHub(){
   curLeague=null;
   var main=document.getElementById('main'),seq=pageSeq;
-  var cached=getCache('jeScores_leagues');
+  var cached=getCache('jeScores_fkf_leagues');
   if(cached){leaguesList=cached;renderLeagues(cached); if(cacheAge('jeScores_leagues')<86400000) return;}
   else main.innerHTML='<div class="empty"><b>🏆 Leagues • jeScores</b><br>Loading competitions...<br><span style="font-size:10px">Every Goal. Every Update.</span></div>';
-  fetchDedup(W+"/v3/leagues?current=true").then(function(d){
-    var leagues=respArr(d);
-    setCache('jeScores_leagues',leagues);
+  fetchDedup(W+"/v3/leagues?id="+FKF_LEAGUE_ID).then(function(d){
+    var leagues=respArr(d).filter(function(l){return l.league&&l.league.id==FKF_LEAGUE_ID;});
+    setCache('jeScores_fkf_leagues',leagues);
     leaguesList=leagues;
     if(curPage=='leagues' && !curLeague) renderLeagues(leagues);
   }).catch(function(e){
     if(curPage!='leagues'||curLeague) return;
-    if(!getCache('jeScores_leagues')) document.getElementById('main').innerHTML='<div class="empty"><b>Error loading leagues</b><br>'+esc(e.message)+'<br><button class="btn btnGold" type="button" data-act="retryleagues">Retry</button></div>';
+    if(!getCache('jeScores_fkf_leagues')) document.getElementById('main').innerHTML='<div class="empty"><b>Error loading leagues</b><br>'+esc(e.message)+'<br><button class="btn btnGold" type="button" data-act="retryleagues">Retry</button></div>';
   });
 }
 function leagueCard(l,big){
-  var prio=TOP5[l.league.id]?'<span class="prio">TOP 5</span>':(l.league.id==2?'<span class="prio" style="background:#1e3d8f;color:#fff">UCL</span>':'');
+  var prio='<span class="prio">KENYA</span>';
   var size=big?22:20;
   return '<div class="league-card"><div class="league-head" role="button" tabindex="0" data-act="league" data-id="'+nid(l.league.id)+'"><div style="display:flex;align-items:center;gap:8px"><img src="'+leagueLogo(l.league.id)+'" alt="" style="width:'+size+'px;height:'+size+'px;object-fit:contain"><b'+(big?'':' style="font-size:11px"')+'>🏳️ '+esc((l.country&&l.country.name)||'World')+' - '+esc(l.league.name)+' '+(big?prio:'')+'</b></div><span style="color:'+(big?'var(--gold)':'var(--muted);font-size:10px')+'" aria-hidden="true">→</span></div></div>';
 }
 function renderLeagues(leagues){
   if(curPage!='leagues'||curLeague) return;
-  var sorted=leagues.slice().sort(function(a,b){
-    var pa=TOP5[a.league.id]||UEFA[a.league.id]||99;
-    var pb=TOP5[b.league.id]||UEFA[b.league.id]||99;
-    if(pa!=pb) return pa-pb;
-    return String(a.league.name).localeCompare(String(b.league.name));
-  });
-  var top6=[39,140,135,78,61,2];
-  var topLeagues=sorted.filter(function(l){return top6.indexOf(l.league.id)>-1;});
-  var otherLeagues=sorted.filter(function(l){return top6.indexOf(l.league.id)==-1;});
-  var html='<div style="padding:6px 0"><b style="color:var(--gold)">🏆 Leagues • jeScores</b><div style="font-size:9px;color:#888">Top 5 + UCL prioritized • Real API data • Tap to open</div></div>';
-  html+='<div style="padding:4px 0"><b style="color:var(--gold);font-size:11px">★ Top Competitions</b></div>';
-  topLeagues.forEach(function(l){html+=leagueCard(l,true);});
-  html+='<div style="padding:8px 0 4px"><b style="font-size:11px;color:#aaa">Other Leagues & Cups</b> <span style="font-size:9px;color:#666">('+otherLeagues.length+')</span></div>';
-  otherLeagues.slice(0,100).forEach(function(l){html+=leagueCard(l,false);});
+  var league=leagues.filter(function(l){return l.league&&l.league.id==FKF_LEAGUE_ID;})[0];
+  if(!league){
+    document.getElementById('main').innerHTML='<div class="empty"><b>FKF Premier League data unavailable</b><br>We could not retrieve the competition catalogue. Please retry.</div>';
+    return;
+  }
+  var html='<div style="padding:6px 0"><b style="color:var(--gold)">🇰🇪 FKF Premier League</b><div style="font-size:9px;color:#888">Kenyan top-flight football • Select the competition to explore</div></div>';
+  html+=leagueCard(league,true);
   document.getElementById('main').innerHTML=html;
 }
 function openLeague(id){
@@ -880,11 +855,11 @@ function clearFollowing(){try{localStorage.removeItem(FAV_LEGACY);localStorage.r
 function loadMorePage(){
   var main=document.getElementById('main');
   var html='<div style="padding:8px 0"><b style="color:var(--gold)">☰ More • jeScores</b><div style="font-size:9px;color:#888">Every Goal. Every Update.</div></div>';
-  html+='<div class="league-card"><div class="league-head" role="button" tabindex="0" data-act="topscorers"><b>⚽ Top Scorers - Top 5 Leagues</b><span style="color:var(--gold)" aria-hidden="true">→</span></div></div>';
+  html+='<div class="league-card"><div class="league-head" role="button" tabindex="0" data-act="topscorers"><b>⚽ FKF Premier League Top Scorers</b><span style="color:var(--gold)" aria-hidden="true">→</span></div></div>';
   html+='<div class="league-card"><div class="league-head" role="button" tabindex="0" data-act="searchgo"><b>🔍 Search Teams & Leagues</b><span style="color:var(--gold)" aria-hidden="true">→</span></div></div>';
   html+='<div class="league-card"><div class="league-head" style="flex-direction:column;align-items:flex-start;gap:6px;padding:12px;cursor:default">';
   html+='<div style="display:flex;align-items:center;gap:10px"><div style="width:40px;height:40px;background:linear-gradient(135deg,var(--green),var(--green2));border:1px solid var(--gold);border-radius:10px;display:grid;place-items:center;font-weight:900;color:var(--gold)">J</div><div><b style="font-size:14px">jeScores</b><div style="font-size:9px;color:var(--gold);letter-spacing:1px">BY JESSENDINHO</div><div style="font-size:8px;color:#888;font-style:italic">Every Goal. Every Update.</div></div></div>';
-  html+='<div style="font-size:11px;color:#aaa;line-height:1.6;margin-top:8px">Your fast, reliable football live scores app.<br><br>• Live scores & results<br>• Goal scorers & minutes<br>• Lineups, stats & events<br>• Standings & fixtures<br>• Top leagues worldwide<br>• Follow your teams<br><br><span style="font-size:10px;color:#666">© 2026 jeScores by JESSENDINHO</span></div>';
+  html+='<div style="font-size:11px;color:#aaa;line-height:1.6;margin-top:8px">Your home for Kenyan Premier League football.<br><br>• Live scores & results<br>• Goal scorers & minutes<br>• Lineups, stats & events<br>• Standings & fixtures<br>• FKF Premier League coverage<br>• Follow your teams<br><br><span style="font-size:10px;color:#666">© 2026 jeScores by JESSENDINHO</span></div>';
   html+='</div></div>';
   html+='<div class="league-card"><div class="league-head" role="button" tabindex="0" data-act="clearcache"><b>🗑️ Clear Cache</b><span style="color:var(--muted)" aria-hidden="true">→</span></div></div>';
   main.innerHTML=html;
@@ -892,13 +867,13 @@ function loadMorePage(){
 function loadTopScorersHub(){
   var main=document.getElementById('main'),seq=++pageSeq;
   main.innerHTML='<div class="empty"><b>Top Scorers</b><br>Loading...</div>';
-  var ids=[39,140,135,78,61];
+  var ids=[FKF_LEAGUE_ID];
   var season=new Date().getFullYear(); if(new Date().getMonth()<7) season--;
   var promises=ids.map(function(id){return fetchDedup(W+"/v3/players/topscorers?league="+id+"&season="+season).then(function(d){return {id:id,data:respArr(d)};}).catch(function(){return {id:id,data:[]};});});
   Promise.all(promises).then(function(results){
     if(seq!==pageSeq||curPage!='more') return;
-    var names={39:'EPL',140:'La Liga',135:'Serie A',78:'Bundesliga',61:'Ligue 1'};
-    var html='<div class="league-card"><div class="league-head" style="cursor:default"><b>⚽ Top Scorers • Top 5 • '+season+'/'+(season+1)+'</b><span role="button" tabindex="0" data-act="more" style="color:var(--gold);cursor:pointer">← Back</span></div></div>';
+    var names={216:'FKF Premier League'};
+    var html='<div class="league-card"><div class="league-head" style="cursor:default"><b>⚽ Top Scorers • FKF Premier League • '+season+'/'+(season+1)+'</b><span role="button" tabindex="0" data-act="more" style="color:var(--gold);cursor:pointer">← Back</span></div></div>';
     var any=false;
     results.forEach(function(r){
       if(r.data.length==0) return;
