@@ -617,7 +617,7 @@ function loadLeaguesHub(){
   curLeague=null;
   var main=document.getElementById('main'),seq=pageSeq;
   var cached=getCache('jeScores_fkf_leagues');
-  if(cached){leaguesList=cached;renderLeagues(cached); if(cacheAge('jeScores_leagues')<86400000) return;}
+  if(cached){leaguesList=cached;renderLeagues(cached); if(cacheAge('jeScores_fkf_leagues')<86400000) return;}
   else main.innerHTML='<div class="empty"><b>🏆 Leagues • jeScores</b><br>Loading competitions...<br><span style="font-size:10px">Every Goal. Every Update.</span></div>';
   fetchDedup(W+"/v3/leagues?id="+FKF_LEAGUE_ID).then(function(d){
     var leagues=respArr(d).filter(function(l){return l.league&&l.league.id==FKF_LEAGUE_ID;});
@@ -651,7 +651,7 @@ function openLeague(id){
   if(!l) return;
   var seasons=l.seasons||[];
   curLeague={id:l.league.id,name:l.league.name,country:(l.country&&l.country.name)||'World',seasons:seasons};
-  var defaultSeason=new Date().getFullYear(); if(new Date().getMonth()<7) defaultSeason--;
+  var defaultSeason=FKF_SEASON;
   if(seasons.length>0){
     var cur=seasons.filter(function(s){return s.current;})[0];
     var sortedSeasons=seasons.slice().sort(function(a,b){return b.year-a.year;});
